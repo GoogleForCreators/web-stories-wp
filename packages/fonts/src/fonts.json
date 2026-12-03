@@ -448,6 +448,39 @@
     }
   },
   {
+    "family": "Agrave Pro",
+    "fallbacks": ["cursive"],
+    "weights": [100, 200, 300, 400, 500, 600, 700],
+    "styles": ["regular"],
+    "variants": [
+      [0, 100],
+      [0, 200],
+      [0, 300],
+      [0, 400],
+      [0, 500],
+      [0, 600],
+      [0, 700]
+    ],
+    "service": "fonts.google.com",
+    "metrics": {
+      "upm": 1000,
+      "asc": 1050,
+      "des": -390,
+      "tAsc": 1050,
+      "tDes": -390,
+      "tLGap": 0,
+      "wAsc": 1250,
+      "wDes": 525,
+      "xH": 500,
+      "capH": 775,
+      "yMin": -386,
+      "yMax": 1046,
+      "hAsc": 1050,
+      "hDes": -390,
+      "lGap": 0
+    }
+  },
+  {
     "family": "Agu Display",
     "fallbacks": ["cursive"],
     "weights": [400],
@@ -15388,6 +15421,40 @@
       "yMax": 1101,
       "hAsc": 935,
       "hDes": -265,
+      "lGap": 0
+    }
+  },
+  {
+    "family": "Firjar",
+    "fallbacks": ["sans-serif"],
+    "weights": [100, 200, 300, 400, 500, 600, 700, 800],
+    "styles": ["regular"],
+    "variants": [
+      [0, 100],
+      [0, 200],
+      [0, 300],
+      [0, 400],
+      [0, 500],
+      [0, 600],
+      [0, 700],
+      [0, 800]
+    ],
+    "service": "fonts.google.com",
+    "metrics": {
+      "upm": 1000,
+      "asc": 1000,
+      "des": -400,
+      "tAsc": 1000,
+      "tDes": -400,
+      "tLGap": 0,
+      "wAsc": 1000,
+      "wDes": 400,
+      "xH": 440,
+      "capH": 640,
+      "yMin": -331,
+      "yMax": 976,
+      "hAsc": 1000,
+      "hDes": -400,
       "lGap": 0
     }
   },
