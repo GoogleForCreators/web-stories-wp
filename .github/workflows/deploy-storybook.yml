@@ -55,7 +55,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: gh-pages
-          token: ${{ secrets.GOOGLEFORCREATORS_BOT_TOKEN }}
           path: gh-pages
           persist-credentials: false
 
@@ -70,9 +69,10 @@ jobs:
           git status
           git diff --staged --quiet && echo 'No changes to commit; exiting!' && exit 0
           git commit -m "Deploy storybook for ${{ github.sha }}"
-          git pull --rebase --no-edit --quiet
-          git push origin gh-pages
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' pull --rebase --no-edit --quiet
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin gh-pages
         env:
+          GH_TOKEN: ${{ secrets.GOOGLEFORCREATORS_BOT_TOKEN }}
           GIT_AUTHOR_EMAIL: 94923726+googleforcreators-bot@users.noreply.github.com
           GIT_AUTHOR_NAME: googleforcreators-bot
           GIT_COMMITTER_EMAIL: 94923726+googleforcreators-bot@users.noreply.github.com

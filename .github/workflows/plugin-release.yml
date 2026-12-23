@@ -63,7 +63,8 @@ jobs:
 
       - name: Verify release does not exist yet
         run: |
-          if git describe --abbrev=0 --tags --match "$TAG_NAME" &>/dev/null; then
+          EXISTING_TAG=$(git ls-remote --tags origin "refs/tags/$TAG_NAME")
+          if [[ -n "$EXISTING_TAG" ]]; then
             echo "The planned plugin version already exists!"
             exit 1
           fi
@@ -149,7 +150,6 @@ jobs:
         with:
           repository: GoogleForCreators/wp.stories.google
           lfs: true
-          # Needed so the below commits will trigger a website deployment.
           token: ${{ secrets.GOOGLEFORCREATORS_BOT_TOKEN }}
           persist-credentials: false
 
@@ -203,8 +203,8 @@ jobs:
             git add .
             git status
             git commit -m "Preparing assets for plugin release $PLUGIN_VERSION"
-            git pull --rebase
-            git push origin main
+            git -c credential.helper= -c credential.helper='!gh auth git-credential' pull --rebase
+            git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main
           fi
 
           echo "Assets version for this release: $NEW_ASSETS_VERSION"
@@ -215,6 +215,8 @@ jobs:
         working-directory: public/static
         env:
           BASE_ASSETS_VERSION: main
+          # Needed so the pushed commit will trigger a website deployment.
+          GH_TOKEN: ${{ secrets.GOOGLEFORCREATORS_BOT_TOKEN }}
 
       # Uploads an empty file just so we have something to download in the next step
       # Essentially a no-op.
@@ -223,6 +225,7 @@ jobs:
         run: |
           mkdir -p assets_version
           echo "" > assets_version/assets_version.txt
+        working-directory: public/static
 
       - name: Upload assets version
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -256,7 +259,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0 # 0 indicates all history for all branches and tags.
-          token: ${{ secrets.GOOGLEFORCREATORS_BOT_TOKEN }}
           persist-credentials: false
 
       - name: Download assets version
@@ -271,6 +273,30 @@ jobs:
           echo "ASSETS_VERSION=$(cat assets_version.txt)" >> $GITHUB_ENV
           rm -rf assets_version.txt
         continue-on-error: true
+
+      - name: Create release branch
+        id: release_branch
+        run: |
+          VERSION_WITHOUT_SUFFIX=${PLUGIN_VERSION/-rc.*/}
+          BRANCH=release/$VERSION_WITHOUT_SUFFIX
+
+          RELEASE_NAME=${PLUGIN_VERSION/-rc./ RC}
+          echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
+
+          # Patch releases are already on the correct branch.
+          if $IS_PATCH_RELEASE; then
+            BRANCH=${GITHUB_REF#refs/heads/}
+            echo "release_branch=${BRANCH}" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+
+          if [[ -z $(git ls-remote origin $BRANCH) ]]; then
+            git checkout -b $BRANCH
+          else
+            git checkout --track origin/$BRANCH
+          fi
+
+          echo "release_branch=${BRANCH}" >> $GITHUB_OUTPUT
 
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -301,30 +327,6 @@ jobs:
         with:
           bun-version: latest
 
-      - name: Create release branch
-        id: release_branch
-        run: |
-          VERSION_WITHOUT_SUFFIX=${PLUGIN_VERSION/-rc.*/}
-          BRANCH=release/$VERSION_WITHOUT_SUFFIX
-
-          RELEASE_NAME=${PLUGIN_VERSION/-rc./ RC}
-          echo "release_name=${RELEASE_NAME}" >> $GITHUB_OUTPUT
-
-          # Patch releases are already on the correct branch.
-          if $IS_PATCH_RELEASE; then
-            BRANCH=${GITHUB_REF#refs/heads/}
-            echo "release_branch=${BRANCH}" >> $GITHUB_OUTPUT
-            exit 0
-          fi
-
-          if [[ -z $(git ls-remote origin $BRANCH) ]]; then
-            git checkout -b $BRANCH
-          else
-            git checkout --track origin/$BRANCH
-          fi
-
-          echo "release_branch=${BRANCH}" >> $GITHUB_OUTPUT
-
       - name: Update assets version
         run: bun run workflow:assets-version $ASSETS_VERSION
         if: ${{ env.ASSETS_VERSION }}
@@ -337,10 +339,11 @@ jobs:
           git status
           git diff --staged --quiet && echo 'No changes to commit; exiting!' && exit 0
           git commit -m "Update assets version to $ASSETS_VERSION"
-          git push -u origin HEAD
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' push -u origin HEAD
         if: ${{ env.ASSETS_VERSION }}
         env:
           ASSETS_VERSION: ${{ env.ASSETS_VERSION }}
+          GH_TOKEN: ${{ secrets.GOOGLEFORCREATORS_BOT_TOKEN }}
 
       - name: Update plugin version
         run: bun run workflow:version $PLUGIN_VERSION
@@ -358,12 +361,14 @@ jobs:
 
           if ! git diff --cached --quiet; then
             git commit -m "Prepare release $PLUGIN_VERSION"
-            git push -u origin HEAD
+            git -c credential.helper= -c credential.helper='!gh auth git-credential' push -u origin HEAD
             echo "changes=yes" >> $GITHUB_ENV
           else
             echo 'No changes to commit; exiting!'
             echo "changes=no" >> $GITHUB_ENV
           fi
+        env:
+          GH_TOKEN: ${{ secrets.GOOGLEFORCREATORS_BOT_TOKEN }}
 
       # Only non-patch release version bumps should be cherry picked to main
       # This will cherry-pick the last commit from the release branch, as
@@ -375,12 +380,13 @@ jobs:
         run: |
           git checkout main
           git cherry-pick $BRANCH
-          git pull --rebase
-          git push
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' pull --rebase
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' push
           git checkout $BRANCH
         if: ${{ ! startsWith(github.ref, 'refs/heads/release/') && env.changes == 'yes' }}
         env:
           BRANCH: ${{ steps.release_branch.outputs.release_branch }}
+          GH_TOKEN: ${{ secrets.GOOGLEFORCREATORS_BOT_TOKEN }}
 
       - name: Build plugin
         run: bun run build:js
@@ -458,7 +464,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: main
-          token: ${{ secrets.GOOGLEFORCREATORS_BOT_TOKEN }}
           persist-credentials: false
 
       - name: Setup Node
@@ -487,8 +492,10 @@ jobs:
           git status
           git diff --staged --quiet && echo 'No changes to commit; exiting!' && exit 1
           git commit -m "Post-release version bump"
-          git pull --rebase
-          git push -u origin HEAD
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' pull --rebase
+          git -c credential.helper= -c credential.helper='!gh auth git-credential' push -u origin HEAD
+        env:
+          GH_TOKEN: ${{ secrets.GOOGLEFORCREATORS_BOT_TOKEN }}
 
   # Stable releases are automatically deployed to WordPress.org.
   # TODO: Consider also deploying other types of releases (RC, beta), but without bumping the stable tag.

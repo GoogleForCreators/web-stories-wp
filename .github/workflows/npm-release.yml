@@ -109,7 +109,6 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          token: ${{ secrets.GOOGLEFORCREATORS_BOT_TOKEN }}
           persist-credentials: false
 
       # See go/npm-publish
@@ -196,7 +195,10 @@ jobs:
 
           git show --pretty=%gd --stat
 
-          git push origin main --tags
+      - name: Push version bump and tags
+        run: git -c credential.helper= -c credential.helper='!gh auth git-credential' push origin main --tags
+        env:
+          GH_TOKEN: ${{ secrets.GOOGLEFORCREATORS_BOT_TOKEN }}
 
       # Do the actual publishing to npmjs.com via Wombat Dressing Room.
       - name: Publish packages to production
