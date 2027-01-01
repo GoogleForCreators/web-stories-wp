@@ -49,7 +49,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c
         with:
           disable-file-monitoring: true
           egress-policy: block
@@ -73,7 +73,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version-file: '.nvmrc'
           cache: npm
@@ -116,7 +116,7 @@ jobs:
           DISABLE_ERROR_BOUNDARIES: true
 
       - name: Upload code coverage report
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32
         with:
           files: build/logs/karma-coverage/dashboard/lcov.info
           flags: karmatests
